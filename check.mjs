@@ -52,14 +52,21 @@ async function movedTo(address) {
   }
 }
 
-async function passes(check, address) {
+/** Whether `address` answers as the site; what it said instead goes in `seen`. */
+async function passes(check, address, seen) {
   try {
     const answer = await fetch(`${address}${check.path}`, {
       headers: HEADERS,
       signal: AbortSignal.timeout(WAIT_MS),
     });
-    return answer.ok && check.passes(await answer.text());
-  } catch {
+    const text = await answer.text();
+    const isSite = answer.ok && check.passes(text);
+    if (!isSite) {
+      seen.push(`${address} : HTTP ${answer.status}, ${text.slice(0, 80).replace(/[\s|]+/g, " ")}`);
+    }
+    return isSite;
+  } catch (error) {
+    seen.push(`${address} : ${error.cause?.code ?? error.message}`);
     return false;
   }
 }
@@ -69,15 +76,16 @@ async function findSite(name, list) {
   if (check === undefined) {
     return { winner: list[0] ?? null, note: "pas de vérification connue" };
   }
+  const seen = [];
   for (const candidate of list.map(origin).filter((address) => address !== null)) {
     const moved = (await movedTo(candidate)) ?? candidate;
     for (const address of new Set([moved, candidate])) {
-      if (await passes(check, address)) {
+      if (await passes(check, address, seen)) {
         return { winner: address, note: address === candidate ? "" : `redirigé depuis ${candidate}` };
       }
     }
   }
-  return { winner: null, note: "" };
+  return { winner: null, note: seen.join(" ; ") };
 }
 
 async function output(name, value) {
