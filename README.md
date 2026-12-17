@@ -14,3 +14,5 @@ Une adresse fausse ne casse rien : l'app la vérifie avant de l'adopter et garde
 ## Le robot
 
 Toutes les 6 h, `check.mjs` vérifie chaque site (onglet Actions, « Vérifier les sites »). Un site qui a déménagé avec une redirection est mis à jour tout seul. Un site qui ne répond plus nulle part fait échouer la vérification : GitHub t'envoie un e-mail.
+
+miaw montre une page anti-robots aux serveurs de GitHub : le robot ne peut pas le vérifier en entier. Il voit encore si son domaine disparaît ou s'il redirige ailleurs ; le reste, l'app le vérifie depuis la maison.
