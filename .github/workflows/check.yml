@@ -1,0 +1,41 @@
+name: Vérifier les sites
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: check
+        run: node check.mjs
+
+      - name: Garder la nouvelle adresse
+        if: steps.check.outputs.changed != ''
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Nouvelle adresse : ${{ steps.check.outputs.changed }}"
+          git push
+          curl -fsS "https://purge.jsdelivr.net/gh/${{ github.repository }}@main/sources.json" > /dev/null
+
+      # GitHub stops a public repository's scheduled workflows after 60 days without activity: this keeps it on.
+      - name: Rester actif
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/check.yml/enable"
+
+      - name: Prévenir
+        if: steps.check.outputs.down != ''
+        run: |
+          echo "::error::Ne répond plus : ${{ steps.check.outputs.down }}. Mets sa nouvelle adresse en premier dans sources.json."
+          exit 1
